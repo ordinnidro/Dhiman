@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>ধীমান ভাইকে ধরেন</title>
+  <style>
+    body {
+      margin: 0;
+      background: #1a0a0a;
+      overflow: hidden;
+      font-family: sans-serif;
+      color: white;
+    }
+
+    #score {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      font-size: 18px;
+    }
+
+    #mode {
+      position: fixed;
+      top: 40px;
+      left: 10px;
+      font-size: 16px;
+    }
+
+    #timer {
+      position: fixed;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 22px;
+      font-weight: bold;
+      letter-spacing: 2px;
+      background: rgba(0,0,0,0.6);
+      padding: 8px 18px;
+      border-radius: 20px;
+    }
+
+    #dhiman {
+      position: absolute;
+      width: 120px;
+      height: 120px;
+      cursor: pointer;
+      transition: 0.2s;
+      object-fit: cover;
+      border-radius: 50%;
+      border: 2px solid white;
+      display: none;
+    }
+
+    #menu {
+      position: fixed;
+      width: 100%;
+      height: 100%;
+      background: black;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+    }
+
+    button {
+      padding: 10px 20px;
+      margin: 10px;
+      border: none;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+
+    #gameOver {
+      position: fixed;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.9);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      text-align: center;
+    }
+
+    #note {
+      margin-top: 10px;
+      font-size: 18px;
+      color: #00e6ff;
+    }
+  </style>
+</head>
+<body>
+
+<div id="menu">
+  <h1>ধীমান ভাইকে ধরেন</h1>
+  <button onclick="startGame('easy')">Easy Mode</button>
+  <button onclick="startGame('hard')">Hard Mode</button>
+</div>
+
+<div id="score">Score: 0</div>
+<div id="mode"></div>
+<div id="timer">1:00</div>
+
+<img id="dhiman" src="dhiman.jpg">
+
+<div id="gameOver">
+  <h1>Game Over </h1>
+  <h2 id="finalScore"></h2>
+  <div id="note">বেশি করে খেললে IELTS এ 8+ পাবেন</div>
+  <button onclick="location.reload()">Play Again</button>
+</div>
+
+<audio id="clickSound" src="https://www.soundjay.com/buttons/sounds/button-16.mp3"></audio>
+<audio id="missSound" src="https://www.soundjay.com/button/sounds/button-10.mp3"></audio>
+
+<script>
+const dhiman = document.getElementById("dhiman");
+const scoreText = document.getElementById("score");
+const timerText = document.getElementById("timer");
+const finalScore = document.getElementById("finalScore");
+const gameOverScreen = document.getElementById("gameOver");
+const menu = document.getElementById("menu");
+const modeText = document.getElementById("mode");
+
+const clickSound = document.getElementById("clickSound");
+const missSound = document.getElementById("missSound");
+
+let score = 0;
+let timeLeft = 60;
+let penalty = 1;
+let gameRunning = false;
+let moveSpeed = 1000; // 👈 controls speed
+
+function startGame(mode) {
+  menu.style.display = "none";
+  dhiman.style.display = "block";
+  gameRunning = true;
+
+  if (mode === "easy") {
+    penalty = 1;
+    moveSpeed = 1000; // slow
+    modeText.innerText = "Mode: Easy";
+  } else {
+    penalty = 2;
+    moveSpeed = 600; // 🔥 fast
+    modeText.innerText = "Mode: Hard";
+  }
+
+  updateTimerDisplay();
+  moveDhiman();
+
+  // restart movement loop with new speed
+  clearInterval(moveInterval);
+  moveInterval = setInterval(moveDhiman, moveSpeed);
+}
+
+function moveDhiman() {
+  if (!gameRunning) return;
+
+  const x = Math.random() * (window.innerWidth - 120);
+  const y = Math.random() * (window.innerHeight - 120);
+
+  dhiman.style.left = x + "px";
+  dhiman.style.top = y + "px";
+}
+
+dhiman.onclick = (e) => {
+  e.stopPropagation();
+  score++;
+  scoreText.innerText = "Score: " + score;
+
+  clickSound.currentTime = 0;
+  clickSound.play();
+
+  moveDhiman();
+};
+
+// MISS click
+document.body.onclick = (e) => {
+  if (!gameRunning) return;
+
+  if (e.target !== dhiman) {
+    score -= penalty;
+    if (score < 0) score = 0;
+
+    scoreText.innerText = "Score: " + score;
+
+    missSound.currentTime = 0;
+    missSound.play();
+  }
+};
+
+// movement interval
+let moveInterval = setInterval(moveDhiman, 1000);
+
+function updateTimerDisplay() {
+  let minutes = Math.floor(timeLeft / 60);
+  let seconds = timeLeft % 60;
+
+  if (seconds < 10) seconds = "0" + seconds;
+
+  timerText.innerText = minutes + ":" + seconds;
+
+  if (timeLeft <= 10) {
+    timerText.style.color = "red";
+  }
+}
+
+// countdown
+setInterval(() => {
+  if (!gameRunning) return;
+
+  timeLeft--;
+  updateTimerDisplay();
+
+  if (timeLeft <= 0) {
+    endGame();
+  }
+}, 1000);
+
+function endGame() {
+  gameRunning = false;
+  dhiman.style.display = "none";
+  gameOverScreen.style.display = "flex";
+  finalScore.innerText = "Final Score: " + score;
+}
+</script>
+
+</body>
+</html>
